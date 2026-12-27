@@ -2039,17 +2039,19 @@ impl<T, A: Allocator> Vec<T, A> {
         // Replaced by code below
         // let Range { start, end } = slice::range(range, ..len);
 
-        // Panics if range is out of bounds
-        let _ = &self.as_slice()[(range.start_bound().cloned(), range.end_bound().cloned())];
+        // Read each bound once so the indices below are exactly the ones
+        // checked by slice indexing, even for a stateful RangeBounds.
+        let bounds = (range.start_bound().cloned(), range.end_bound().cloned());
+        let _ = &self.as_slice()[bounds];
 
-        let start = match range.start_bound() {
-            Bound::Included(&n) => n,
-            Bound::Excluded(&n) => n + 1,
+        let start = match bounds.0 {
+            Bound::Included(n) => n,
+            Bound::Excluded(n) => n + 1,
             Bound::Unbounded => 0,
         };
-        let end = match range.end_bound() {
-            Bound::Included(&n) => n + 1,
-            Bound::Excluded(&n) => n,
+        let end = match bounds.1 {
+            Bound::Included(n) => n + 1,
+            Bound::Excluded(n) => n,
             Bound::Unbounded => len,
         };
 
