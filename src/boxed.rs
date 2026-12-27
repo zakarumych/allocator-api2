@@ -590,7 +590,10 @@ impl<T, A: Allocator> Box<T, A> {
 
         let ptr = boxed.0;
         let unboxed = unsafe { ptr.as_ptr().read() };
-        unsafe { alloc.deallocate(ptr.as_non_null_ptr().cast(), Layout::new::<T>()) };
+        let layout = Layout::new::<T>();
+        if layout.size() != 0 {
+            unsafe { alloc.deallocate(ptr.as_non_null_ptr().cast(), layout) };
+        }
 
         unboxed
     }
@@ -1554,7 +1557,9 @@ impl<T: ?Sized, A: Allocator> Drop for Box<T, A> {
         let layout = Layout::for_value::<T>(&**self);
         unsafe {
             ptr::drop_in_place(self.0.as_mut());
-            self.1.deallocate(self.0.as_non_null_ptr().cast(), layout);
+            if layout.size() != 0 {
+                self.1.deallocate(self.0.as_non_null_ptr().cast(), layout);
+            }
         }
     }
 }
