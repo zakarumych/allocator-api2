@@ -106,10 +106,9 @@ impl<T, A: Allocator> Iterator for IntoIter<T, A> {
         if self.ptr == self.end {
             None
         } else if size_of::<T>() == 0 {
-            // purposefully don't use 'ptr.offset' because for
-            // vectors with 0-size elements this would return the
-            // same pointer.
-            self.ptr = self.ptr.cast::<u8>().wrapping_add(1).cast();
+            // Keep ptr aligned for the remaining slice. For ZSTs the byte
+            // distance from ptr to end encodes the remaining element count.
+            self.end = self.end.cast::<u8>().wrapping_sub(1).cast();
 
             // Make up a value of this ZST.
             Some(unsafe { mem::zeroed() })
