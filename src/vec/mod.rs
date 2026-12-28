@@ -2489,21 +2489,20 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
     {
         // let range = slice::range(src, ..self.len());
 
-        let _ = &self.as_slice()[(src.start_bound().cloned(), src.end_bound().cloned())];
+        let bounds = (src.start_bound().cloned(), src.end_bound().cloned());
+        let _ = &self.as_slice()[bounds];
 
         let len = self.len();
 
-        let start: ops::Bound<&usize> = src.start_bound();
-        let start = match start {
-            ops::Bound::Included(&start) => start,
+        let start = match bounds.0 {
+            ops::Bound::Included(start) => start,
             ops::Bound::Excluded(start) => start + 1,
             ops::Bound::Unbounded => 0,
         };
 
-        let end: ops::Bound<&usize> = src.end_bound();
-        let end = match end {
+        let end = match bounds.1 {
             ops::Bound::Included(end) => end + 1,
-            ops::Bound::Excluded(&end) => end,
+            ops::Bound::Excluded(end) => end,
             ops::Bound::Unbounded => len,
         };
 
@@ -2516,7 +2515,7 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
         let (this, spare, len) = unsafe { self.split_at_spare_mut_with_len() };
 
         // SAFETY:
-        // - caller guarantees that src is a valid index
+        // - the snapshotted bounds were validated before calculating this range
         let to_clone = unsafe { this.get_unchecked(range) };
 
         iter::zip(to_clone, spare)
